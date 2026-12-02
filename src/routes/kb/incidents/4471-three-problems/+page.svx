@@ -40,6 +40,8 @@ signature: v1.eyJzdWIiOiI2NDE3IiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYX
   // The tickets for the three problems: issues in this repo.
   const TICKETS = 'https://github.com/MReinhart1/mega-s01e03-kb/issues/';
   const ISSUE = { parser: 1, hint: 2, 'one-day shift': 3 };
+  // How each ticket was closed on 2 December, and what that means. Not a computed number: the tracker's state.
+  const CLOSED = { parser: 'completed: fix shipped, unconfirmed', hint: 'not planned: won\'t fix', 'one-day shift': 'not planned: not fixed' };
   const desk = groupByCause(merged, tenantOf);
   const rows = [
     ...desk.map((g) => summarize(g.cause, ISSUE[g.cause], g.reports.filter((r) => !isShift(r)))),
@@ -63,8 +65,8 @@ different fixes. Each one now has its own ticket, filed as an issue in
 [MReinhart1/mega-s01e03-kb](https://github.com/MReinhart1/mega-s01e03-kb/issues).
 
 <Callout>
-Engineering closed #4471 on 5 October: the parser fix shipped, and the hint was set to won't fix.
-That closes one of the three problems at most. The other two are still open.
+All three tickets are closed. Only one of the three problems is fixed, and that fix is not yet
+confirmed by a single report. Closed is not the same as fixed.
 </Callout>
 
 ## The split
@@ -73,13 +75,14 @@ That closes one of the three problems at most. The other two are still open.
 
 <table>
   <thead>
-    <tr><th>problem</th><th>ticket</th><th>reports</th><th>tenants</th><th>seen</th><th>intake tagged them</th></tr>
+    <tr><th>problem</th><th>ticket</th><th>closed as</th><th>reports</th><th>tenants</th><th>seen</th><th>intake tagged them</th></tr>
   </thead>
   <tbody>
     {#each rows as r (r.problem)}
       <tr>
         <td><code>{r.problem}</code></td>
         <td><a href={TICKETS + r.issue}>issue {r.issue}</a></td>
+        <td>{CLOSED[r.problem]}</td>
         <td><strong>{r.count}</strong></td>
         <td>{r.tenants}</td>
         <td>{r.seen}</td>
@@ -102,10 +105,11 @@ Every tenant in the directory writes the day first. The shared parser reads ever
 first, so a booking for 7 April lands on 4 July. Reports arrive from the app, by email and through
 the `booking-v2` form, whose hint says `DD/MM/YYYY`. This is the cause #4471 was merged for.
 
-**Status:** engineering shipped `fix(dates): parse dd/mm for eu locales` and closed #4471 as fixed.
-The ticket stays open until reports confirm it, because the export ends on 4 October, the day before
-the fix, so nothing here shows the fix working yet. Check one thing first: the fix names "eu
-locales". `harbour.dental` writes `en-GB`, which is not in the EU, so confirm the fix covers it.
+**Status: closed as completed, on engineering's word.** Engineering shipped
+`fix(dates): parse dd/mm for eu locales` and closed #4471 as fixed on 5 October. The export ends on
+4 October, the day before the fix, so nothing here shows the fix working yet. The fix names "eu
+locales": `harbour.dental` writes `en-GB`, which is not in the EU, so confirm the fix covers it.
+Reopen the ticket if reports from after 5 October still show month swaps.
 
 ## 2 · `hint`: the `booking-v3` form teaches people the wrong order
 
@@ -114,10 +118,10 @@ first type what the hint tells them, month first, and the form then reads the da
 parser fix does not touch this: those dates were typed in the wrong order, so a correct parser
 still reads them wrong. All {hintCount} reports come through the form, from the tenants that run `booking-v3`.
 
-**Status:** engineering set this to won't fix because the `booking-v3` form is retired. The tenant
-directory still lists {v3.length} tenants on `booking-v3`: {v3List}. Until each one is moved
-to another form, its people keep typing dates in the wrong order. The ticket closes when the
-directory shows nobody on `booking-v3`.
+**Status: closed as not planned.** Engineering set this to won't fix because the `booking-v3` form
+is retired. The tenant directory still lists {v3.length} tenants on `booking-v3`: {v3List}. Until
+each one is moved to another form, its people keep typing dates in the wrong order. Reopen the
+ticket if any of them still runs `booking-v3` and reports keep coming.
 
 ## 3 · `one-day shift`: a day off, not a month swap
 
@@ -127,9 +131,9 @@ Monday, an invite that arrived before the booking was made, and a month where ev
 day off. That points at time zones and daylight saving, not at date order. The cause is not
 confirmed.
 
-**Status:** open, and nothing shipped touches it. Neither the parser fix nor retiring `booking-v3`
-changes how a date crosses time zones. It needs an engineer to reproduce it and an owner. Report
-ids: {shiftIds}.
+**Status: closed as not planned, at the desk's request. Not fixed.** Nothing shipped touches it:
+neither the parser fix nor retiring `booking-v3` changes how a date crosses time zones. It needs an
+engineer to reproduce it and an owner; reopen the ticket when one takes it. Report ids: {shiftIds}.
 
 ## Why they were merged
 
@@ -142,10 +146,10 @@ tag is a guess from the reporter's browser: it called many `hint` reports `parse
 
 ## What to do
 
-- Keep the three tickets apart. Closing #4471 does not close the `hint` or `one-day shift` tickets.
+- Read a closed ticket by how it was closed. Only `parser` was closed as fixed.
 - `parser` (issue 1): confirm the fix with reports from after 5 October, `harbour.dental` included.
 - `hint` (issue 2): move the tenants still on `booking-v3` off it, or fix its hint per tenant locale.
-- `one-day shift` (issue 3): give it to an engineer, with the report ids above.
+- `one-day shift` (issue 3): give it to an engineer, with the report ids above, and reopen it.
 - Replace decision 0001 with a record that says when a subject match is not enough. A decision is
   never edited once accepted.
 

@@ -45,8 +45,8 @@ The tickets for the three problems in #4471 are this repo's issues.
 ## Tickets
 
 One ticket per problem in #4471, each counting its reports once (374 + 33 + 5 = 412 unique reports).
-All three stay open: engineering's 5 October update (parser fixed, hint won't fix) does not yet close any of them.
+All three are closed. Read each by how it was closed: only parser was closed as fixed.
 
-- #1 parser, 374 reports
-- #2 hint, 33 reports
-- #3 one-day shift, 5 reports (the desk files these under parser; counted here only)
+- #1 parser, 374 reports: closed as completed (fix shipped 5 October, not yet confirmed by reports)
+- #2 hint, 33 reports: closed as not planned (won't fix: booking-v3 retired)
+- #3 one-day shift, 5 reports: closed as not planned, **not fixed** (the desk files these under parser; counted here only)
