@@ -3,8 +3,8 @@ layout: runbook
 title: '#4471 · three problems, not one'
 owner: support desk
 status: proposed
-reviewed: 2026-11-05
-signature: v1.eyJzdWIiOiI2NDE3IiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYXQiOjE3OTM5MTg0NjUsImV4cCI6MTc5NDAwNDg2NX0.MeHWeQpomAeXqiNTnwJsJ9TzT8EEsAKctcBrcuCK5UE
+reviewed: 2026-12-02
+signature: v1.eyJzdWIiOiI2NDE3IiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYXQiOjE3OTYyNTMzODcsImV4cCI6MTc5NjMzOTc4N30.-9GqYc3Xrd9y2z-XXEerEmwMG3AIkzGE8VsILbvEfPU
 ---
 
 <script>
@@ -12,59 +12,86 @@ signature: v1.eyJzdWIiOiI2NDE3IiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYX
   import notes from '#lib/data/desk-notes.json';
   import Callout from '#lib/kb/Callout.svelte';
   import RenderStamp from '#lib/kb/RenderStamp.svelte';
-  import { groupByCause, readAs, uniqueById } from '#lib/kb/causes';
-  import { tenantOf } from '#lib/kb/locales';
+  import { groupByCause, uniqueById } from '#lib/kb/causes';
+  import { tenantOf, tenantHandles } from '#lib/kb/locales';
 
-  const signature = 'v1.eyJzdWIiOiI2NDE3IiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYXQiOjE3OTM5MTg0NjUsImV4cCI6MTc5NDAwNDg2NX0.MeHWeQpomAeXqiNTnwJsJ9TzT8EEsAKctcBrcuCK5UE';
+  const signature = 'v1.eyJzdWIiOiI2NDE3IiwiYXVkIjoiY2hhbGxlbmdlOndoYXQtaXQtc2hvd3MiLCJpYXQiOjE3OTYyNTMzODcsImV4cCI6MTc5NjMzOTc4N30.-9GqYc3Xrd9y2z-XXEerEmwMG3AIkzGE8VsILbvEfPU';
 
-  // The desk's own view, as exported: its grouping and its counting. Reports it reads as a one-day
-  // move are counted where they are filed (parser) and footnoted. They are a problem of their own.
+  // One report, one problem. The desk's grouping (causes.ts) places a report by tenant and channel.
+  // The reports the desk reads as a one-day move (desk-notes.json) are taken out of whatever group
+  // they were filed in and counted once, as their own problem. So the three counts add up to the total.
   const merged = uniqueById(reports).filter((r) => r.mergedInto === 4471);
   const copies = reports.length - uniqueById(reports).length;
-  const groups = groupByCause(merged, tenantOf).map((g) => ({
-    problem: g.cause,
-    count: g.reports.length,
-    shifted: readAs(g, notes.oneDayMove),
-    tenants: g.tenants,
-    seen: `${g.firstSeen} → ${g.lastSeen}`,
-    tagged: Object.entries(g.taggedAs).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ×${n}`).join(' · '),
-  }));
-  const shift = groups.reduce((n, g) => n + g.shifted, 0);
+  const isShift = (r) => notes.oneDayMove.includes(r.id);
+
+  const summarize = (problem, issue, rs) => {
+    const days = rs.map((r) => r.receivedAt.slice(0, 10)).sort();
+    const tags = rs.reduce((n, r) => ({ ...n, [r.meta.intakeTag]: (n[r.meta.intakeTag] ?? 0) + 1 }), {});
+    return {
+      problem,
+      issue,
+      count: rs.length,
+      tenants: new Set(rs.map((r) => r.tenant)).size,
+      seen: `${days[0]} → ${days[days.length - 1]}`,
+      tagged: Object.entries(tags).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ×${n}`).join(' · '),
+    };
+  };
+
+  // The tickets for the three problems: issues in this repo.
+  const TICKETS = 'https://github.com/MReinhart1/mega-s01e03-kb/issues/';
+  const ISSUE = { parser: 1, hint: 2, 'one-day shift': 3 };
+  const desk = groupByCause(merged, tenantOf);
+  const rows = [
+    ...desk.map((g) => summarize(g.cause, ISSUE[g.cause], g.reports.filter((r) => !isShift(r)))),
+    summarize('one-day shift', ISSUE['one-day shift'], merged.filter(isShift)),
+  ];
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  const deskParser = desk.find((g) => g.cause === 'parser')?.reports.length ?? 0;
+  const shiftCount = rows.find((r) => r.problem === 'one-day shift')?.count ?? 0;
+
+  // Who still runs the booking-v3 form, per the tenant directory as exported.
+  const v3 = tenantHandles().filter((h) => tenantOf({ tenant: h })?.form === 'booking-v3');
+  const hintRow = rows.find((r) => r.problem === 'hint');
+  const shiftIds = merged.filter(isShift).map((r) => r.id).sort().join(', ');
+  const v3List = v3.join(', ');
+  const hintCount = hintRow ? hintRow.count : 0;
 </script>
 
 [#4471](/kb/incidents/4471) was merged as one issue: dates parse month first. That explains most
-of its reports. It does not explain all of them. Read one by one, the reports hold three problems
-with three different fixes.
+of its reports, but not all of them. Read one by one, the reports hold three problems with three
+different fixes. Each one now has its own ticket, filed as an issue in
+[MReinhart1/mega-s01e03-kb](https://github.com/MReinhart1/mega-s01e03-kb/issues).
 
 <Callout>
-Known is not the same as understood. One fix will clear one of these three.
+Engineering closed #4471 on 5 October: the parser fix shipped, and the hint was set to won't fix.
+That closes one of the three problems at most. The other two are still open.
 </Callout>
 
 ## The split
 
-<p><strong>{merged.length}</strong> reports merged into #4471 · <strong>{groups.length}</strong> causes in the desk's table, and a third problem inside the first · {copies} exact copies in the export, counted once</p>
+<p><strong>{merged.length}</strong> reports merged into #4471 · <strong>{rows.length}</strong> problems · each report counted once, in one problem: <strong>{total}</strong> · {copies} exact copies in the export, dropped by id</p>
 
 <table>
   <thead>
-    <tr><th>problem</th><th>reports</th><th>tenants</th><th>seen</th><th>intake tagged them</th></tr>
+    <tr><th>problem</th><th>ticket</th><th>reports</th><th>tenants</th><th>seen</th><th>intake tagged them</th></tr>
   </thead>
   <tbody>
-    {#each groups as g (g.problem)}
+    {#each rows as r (r.problem)}
       <tr>
-        <td><code>{g.problem}</code></td>
-        <td><strong>{g.count}</strong></td>
-        <td>{g.tenants}</td>
-        <td>{g.seen}</td>
-        <td>{g.tagged}</td>
+        <td><code>{r.problem}</code></td>
+        <td><a href={TICKETS + r.issue}>issue {r.issue}</a></td>
+        <td><strong>{r.count}</strong></td>
+        <td>{r.tenants}</td>
+        <td>{r.seen}</td>
+        <td>{r.tagged}</td>
       </tr>
     {/each}
-    <tr>
-      <td><code>one-day shift</code></td>
-      <td><strong>{shift}</strong></td>
-      <td colspan="3">already counted under <code>parser</code>: the desk files them there and footnotes them</td>
-    </tr>
   </tbody>
 </table>
+
+The desk's own cause table shows `parser` with {deskParser} reports. That number includes the
+{shiftCount} one-day-shift reports, which the desk files under `parser` by tenant and footnotes. Here
+they count once, under their own problem, so the three counts add up to {total}.
 
 The export comes in overlapping pages, so some reports appear twice. Each report is counted once,
 by its id.
@@ -73,24 +100,36 @@ by its id.
 
 Every tenant in the directory writes the day first. The shared parser reads every date month
 first, so a booking for 7 April lands on 4 July. Reports arrive from the app, by email and through
-the `booking-v2` form, whose hint says `DD/MM/YYYY`. This is the cause #4471 was merged for, and
-the queued fix is the right fix for it.
+the `booking-v2` form, whose hint says `DD/MM/YYYY`. This is the cause #4471 was merged for.
+
+**Status:** engineering shipped `fix(dates): parse dd/mm for eu locales` and closed #4471 as fixed.
+The ticket stays open until reports confirm it, because the export ends on 4 October, the day before
+the fix, so nothing here shows the fix working yet. Check one thing first: the fix names "eu
+locales". `harbour.dental` writes `en-GB`, which is not in the EU, so confirm the fix covers it.
 
 ## 2 · `hint`: the `booking-v3` form teaches people the wrong order
 
 `booking-v3` prints `MM/DD/YYYY` under the date field. Tenants whose people write the day
 first type what the hint tells them, month first, and the form then reads the date their way. The
-parser fix does not touch this. The fix is the hint, per tenant locale. All of these reports come
-through the form, from the three tenants that run `booking-v3`.
+parser fix does not touch this: those dates were typed in the wrong order, so a correct parser
+still reads them wrong. All {hintCount} reports come through the form, from the tenants that run `booking-v3`.
+
+**Status:** engineering set this to won't fix because the `booking-v3` form is retired. The tenant
+directory still lists {v3.length} tenants on `booking-v3`: {v3List}. Until each one is moved
+to another form, its people keep typing dates in the wrong order. The ticket closes when the
+directory shows nobody on `booking-v3`.
 
 ## 3 · `one-day shift`: a day off, not a month swap
 
 A month swap changes the day and the month. These reports are one day off with the month intact:
 a Tuesday that shows as Monday, a client in Lisbon who got Tuesday while a client in Toronto got
 Monday, an invite that arrived before the booking was made, and a month where every booking is a
-day off. That points at time zones and daylight saving, not at date order. The desk's table filed
-these under `parser` because of their tenant, and footnoted them. They need their own ticket, an
-engineer to reproduce them, and an owner. The cause is not confirmed.
+day off. That points at time zones and daylight saving, not at date order. The cause is not
+confirmed.
+
+**Status:** open, and nothing shipped touches it. Neither the parser fix nor retiring `booking-v3`
+changes how a date crosses time zones. It needs an engineer to reproduce it and an owner. Report
+ids: {shiftIds}.
 
 ## Why they were merged
 
@@ -103,9 +142,10 @@ tag is a guess from the reporter's browser: it called many `hint` reports `parse
 
 ## What to do
 
-- File one ticket per problem. Keep #4471 for `parser` only.
-- Fix the `booking-v3` hint for day-first tenants; it is a separate change from the parser.
-- Give the one-day shift to an engineer, with its report ids from the desk notes.
+- Keep the three tickets apart. Closing #4471 does not close the `hint` or `one-day shift` tickets.
+- `parser` (issue 1): confirm the fix with reports from after 5 October, `harbour.dental` included.
+- `hint` (issue 2): move the tenants still on `booking-v3` off it, or fix its hint per tenant locale.
+- `one-day shift` (issue 3): give it to an engineer, with the report ids above.
 - Replace decision 0001 with a record that says when a subject match is not enough. A decision is
   never edited once accepted.
 

@@ -44,6 +44,9 @@ The tickets for the three problems in #4471 are this repo's issues.
 
 ## Tickets
 
-- #1 parser, 379 reports (the desk's count; includes the 5 in #3)
+One ticket per problem in #4471, each counting its reports once (374 + 33 + 5 = 412 unique reports).
+All three stay open: engineering's 5 October update (parser fixed, hint won't fix) does not yet close any of them.
+
+- #1 parser, 374 reports
 - #2 hint, 33 reports
-- #3 one-day shift, 5 reports
+- #3 one-day shift, 5 reports (the desk files these under parser; counted here only)
